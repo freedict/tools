@@ -82,7 +82,7 @@ parallel with `make -j4 test`. Select a Python environment with
 Python dependencies installed. The runners import packages from this checkout.
 
 Run one component with `make -C testing/mk test` (also available for
-`buildhelpers`, `fd_tool`, and `importers`). The `fd_tool` and `importers`
+`buildhelpers`, `fd_tool`, `importers`, and `xsl`). The `fd_tool` and `importers`
 runners include their existing package suites. Fixtures and the legacy
 stylesheet in `testing/xsl/` remain manual test assets.
 

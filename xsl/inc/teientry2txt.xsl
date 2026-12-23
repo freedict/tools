@@ -167,53 +167,63 @@
   
   <!-- senses -->
   <xsl:template match="tei:sense">
-    <xsl:variable name="prec_senses">
-      <xsl:choose>
-        <xsl:when test="not(preceding-sibling::tei:sense)">0</xsl:when>
-        <xsl:otherwise>
-          <xsl:value-of select="count(preceding-sibling::tei:sense)"/>
-        </xsl:otherwise>
-      </xsl:choose>
-    </xsl:variable>
+    <xsl:variable name="has-previous-sense" select="preceding-sibling::tei:sense[1]"/>
     <xsl:variable name="pref">
       <xsl:choose>
         <xsl:when test="@n">
           <xsl:value-of select="concat(@n,'. ')"/>
         </xsl:when>
-        <xsl:when test="number($prec_senses) > 0 or following-sibling::tei:sense">
+        <xsl:when test="$has-previous-sense or following-sibling::tei:sense">
           <xsl:value-of select="concat(position(),'. ')"/>
         </xsl:when>
       </xsl:choose>
     </xsl:variable>
-    <xsl:if test="number($prec_senses) > 0">
+    <xsl:if test="$has-previous-sense">
       <xsl:text>&#xa;</xsl:text>
     </xsl:if>
     <xsl:if test="parent::tei:sense">
       <xsl:text> </xsl:text>
     </xsl:if>
     <xsl:value-of select="$pref"/>
-    <xsl:apply-templates/>
+    <xsl:call-template name="render-citation-children"/>
   </xsl:template>
 
-  <xsl:template match="tei:cit"><!--cit can be @trans, @translation, @example, (@colloc) and simple cit (for idiomatic expression)-->
+  <!-- Look up the first translation once per group, including nested examples.
+       Each child must retain its original context, position, and document order. -->
+  <xsl:template name="render-citation-children">
+    <xsl:apply-templates>
+      <xsl:with-param name="first-trans" select="tei:cit[@type='trans'][1]"/>
+    </xsl:apply-templates>
+  </xsl:template>
+
+  <xsl:template match="tei:cit">
+    <xsl:param name="first-trans" select="../tei:cit[@type='trans'][1]"/>
+    <!--cit can be @trans, @translation, @example, (@colloc) and simple cit (for idiomatic expression)-->
 	<xsl:choose>
 		<xsl:when test="@type = 'trans' or @type = 'translation'">
-<!-- 			<xsl:if test="preceding-sibling::tei:cit[@type='trans']"><xsl:text> ◊ </xsl:text></xsl:if> -->
-			<xsl:if test="not(preceding-sibling::tei:cit[@type='trans']) and parent::tei:cit"><xsl:text> - </xsl:text></xsl:if>
-			<xsl:if test="preceding-sibling::tei:cit[@type='trans']"><xsl:text>, </xsl:text></xsl:if>
-			<xsl:apply-templates/>
+			<!-- A comma follows an earlier "trans" sibling, not an earlier "translation".
+			     The first node in this union is the current one if there is no such sibling. -->
+			<xsl:choose>
+				<xsl:when test="$first-trans and preceding-sibling::*[1]
+					and generate-id((. | $first-trans)[1]) != generate-id(.)"><xsl:text>, </xsl:text></xsl:when>
+				<xsl:when test="parent::tei:cit"><xsl:text> - </xsl:text></xsl:when>
+			</xsl:choose>
+			<xsl:choose>
+				<xsl:when test="tei:cit"><xsl:call-template name="render-citation-children"/></xsl:when>
+				<xsl:otherwise><xsl:apply-templates/></xsl:otherwise>
+			</xsl:choose>
 		</xsl:when>
 		<xsl:when test="@type = 'example'">
 			<xsl:text>&#xa;      </xsl:text>	
-			<xsl:apply-templates/>
+			<xsl:call-template name="render-citation-children"/>
 		</xsl:when>
 		<xsl:when test="@type ='colloc'">
 			<xsl:text> (</xsl:text>	
-			<xsl:apply-templates/>
+			<xsl:call-template name="render-citation-children"/>
 			<xsl:text>) </xsl:text>	
 		</xsl:when>
 		<xsl:otherwise>
-			<xsl:apply-templates/>
+			<xsl:call-template name="render-citation-children"/>
 			<xsl:text> </xsl:text>
 		</xsl:otherwise>		
 	</xsl:choose>

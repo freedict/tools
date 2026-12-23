@@ -1,4 +1,4 @@
-TEST_DIRS := buildhelpers fd_tool importers mk
+TEST_DIRS := buildhelpers fd_tool importers mk xsl
 
 test: $(TEST_DIRS)
 
