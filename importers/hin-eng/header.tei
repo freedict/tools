@@ -8,7 +8,7 @@
   <teiHeader>
     <fileDesc>
       <titleStmt>
-        <title>English-Hindi FreeDict dictionary</title>
+        <title>Hindi-English FreeDict dictionary</title>
         <respStmt>
           <resp>created by</resp>
           <name>Florian Babl</name>
@@ -16,19 +16,19 @@
         <respStmt>
           <!-- for the freedict database -->
           <resp>Maintainer</resp>
-          <name>Florian Babl<</name>
+          <name>Florian Babl</name>
         </respStmt>
       </titleStmt>
       <editionStmt>
-        <edition>2024.10.06+fd1</edition>
+        <edition>2013.10.03</edition>
       </editionStmt>
-      <extent> headwords</extent>
+      <extent>67824 headwords</extent>
       <publicationStmt>
         <publisher>FreeDict</publisher>
         <availability>
-          <p>Available under the terms of the GNU Free Documentation License .</p>
+          <p>Available under the terms of the GNU Free Documentation License.</p>
         </availability>
-        <date when="2026-06-08">8th of August 2026</date>
+        <date when="2026-10-07">2026-10-07</date>
         <pubPlace>
           <ref>http://freedict.org/</ref>
         </pubPlace>
@@ -36,13 +36,14 @@
       <notesStmt>
         <note type="status">big enough to be useful</note>
         <note xml:lang="en">
-          <p>This dictionary has been parsed from a plain text file.
-        Please report these issues to the maintainer or to the FreeDict project.</p>
+          <p>This dictionary was imported from two plain text files.
+          Please report conversion errors to the maintainer or to the FreeDict project.</p>
         </note>
       </notesStmt>
       <sourceDesc>
-        <p>The dictionary was downloaded from
-        https://www.cfilt.iitb.ac.in/~hdict/webinterface_user/download.php?get=UW_Hindi_Dict_20131003.zip</p>
+        <p>The <ref target="https://www.cfilt.iitb.ac.in/~hdict/webinterface_user/download.php?get=UW_Hindi_Dict_20131003.zip">3 October 2013 release</ref>
+        from CFILT, IIT Bombay includes the Universal Word-Hindi Dictionary and the
+        UW-Hindi Essential (Function) Dictionary.</p>
       </sourceDesc>
     </fileDesc>
     <encodingDesc>
@@ -51,18 +52,8 @@
       </projectDesc>
     </encodingDesc>
     <revisionDesc>
-      <change n="2026-07-01" when="2026-07-01">
-        Import new version dated 2024-10-06. Thanks to Teemu Hukkanen for
-        updating the patch and for adjusting importer to new file.
-      </change>
-      <change n="1.0.1" when="2017-09-10" who="#humenda">
-        The importer script omitted characters at the beginning of words, if a
-        headword started with &quot;to&quot;. The newly imported versions has fixed this
-        bug.
-      </change>
-      <change n="1.0" when="2017-07-09" who="#humenda">
-      Initial conversion of the dictionary. At the moment, the dictionary
-      needs a bit of patching to be transformed correctly. When there's enough interest, that might hchange.
+      <change n="2013.10.03" when="2026-10-07">
+        Added the Hindi-English importer for the UW-Hindi release dated 2013-10-03.
       </change>
     </revisionDesc>
   </teiHeader>

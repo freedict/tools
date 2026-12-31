@@ -1,6 +1,7 @@
-"""
-This script converts the https://www.cfilt.iitb.ac.in/~hdict/webinterface_user/download.php?get=UW_Hindi_Dict_20131003.zip
- to TEI5 required format.
+"""Import both text dictionaries in CFILT's UW-Hindi archive into FreeDict TEI.
+
+The usual record is [headword]{}"translation(restriction)"(tags)<H,0,0>;gloss.
+The two readmes in the archive describe the content and function words.
 """
 
 import dataclasses
@@ -8,10 +9,9 @@ import argparse
 import os
 import zipfile
 from collections import defaultdict
+from datetime import date
 from pathlib import Path
 import xml.etree.ElementTree as ET
-
-import requests
 
 HINDIDICT = True
 URL = "https://www.cfilt.iitb.ac.in/~hdict/webinterface_user/download.php?get=UW_Hindi_Dict_20131003.zip"
@@ -38,7 +38,7 @@ class Stats:
     attributes: set[str] = set()
     semantics: set[str] = set()
 
-    def add(self, entry: Entry) -> None:
+    def add(self, entry: "Entry") -> None:
         self.attributes.update(entry.attributes)
         self.semantics.update(entry.semantics)
 
@@ -93,6 +93,11 @@ class Entry:
         return res.replace(" ", "_")
 
     def parse_attributes(self) -> None:
+        """Only the first tag can give the part of speech, ignoring case.
+
+        For non-verbs use the first subsequent M or F as gender. Other
+        attributes, including number and person, are not exported.
+        """
         if self.attributes[0].upper() in POS_TAG_MAPPING:
             self.pos_tag = POS_TAG_MAPPING[self.attributes[0].upper()]
         if len(self.attributes) <= 1 or self.pos_tag == "v":
@@ -104,6 +109,9 @@ class Entry:
 
 
 def download_zipfile() -> None:
+    """The download response carries the ZIP itself, even on a redirect."""
+    import requests
+
     headers = {
         "User-Agent": "curl/8.0.1",
     }
@@ -131,6 +139,11 @@ def save_tei_file() -> None:
 
 
 def create_xml(entries: defaultdict[Entry, list[Entry]]) -> None:
+    """Count each group as one headword, with all translations in one sense.
+
+    Keep restrictions as hints and glosses as examples. The template records
+    the upstream edition, while the publication date is the date of import.
+    """
     print("Creating xml/tei file...")
     ns = {"tei": "http://www.tei-c.org/ns/1.0"}
     tree = ET.parse(TEI_FILE)
@@ -138,6 +151,13 @@ def create_xml(entries: defaultdict[Entry, list[Entry]]) -> None:
     body = root.find(".//tei:body", ns)
     if body is None:
         return
+    count = len(entries)
+    extent = root.find(".//tei:fileDesc/tei:extent", ns)
+    extent.text = f"{count} {'headword' if count == 1 else 'headwords'}"
+    published = root.find(".//tei:publicationStmt/tei:date", ns)
+    published.text = date.today().isoformat()
+    published.set("when", published.text)
+
     # todo take care of cases, (is verb gender different?), Plural sing, 1-3 person
     # key entry is also in other!
     for i, (key_entry, other) in enumerate(entries.items()):
@@ -183,6 +203,11 @@ def create_xml(entries: defaultdict[Entry, list[Entry]]) -> None:
 
 
 def _get_translation(line: str) -> tuple[str, int]:
+    """Use the first quoted field up to the first opening parenthesis.
+
+    A parenthesis starts a restriction or tags, even inside the quotes.
+    Return the end of the translation, or zero for an empty field.
+    """
     translation = line.split('"', maxsplit=2)[1]
     if (
         "<" in translation
@@ -199,6 +224,11 @@ def _get_translation(line: str) -> tuple[str, int]:
 
 
 def _get_semantic_restriction(line: str, index: int) -> tuple[str, int]:
+    """A restriction such as icl>person may be inside or after the quotes.
+
+    Only accept the first group if it contains < or >. Otherwise restart
+    at zero so the attribute parser can read that same group as tags.
+    """
     if "(" in line[index:]:
         sr = line[index:].split("(", maxsplit=1)[1]
     else:
@@ -216,6 +246,11 @@ def _get_semantic_restriction(line: str, index: int) -> tuple[str, int]:
 
 
 def _get_attributes(line: str, index: int) -> tuple[str, int]:
+    """Take the next parenthesized group after any restriction as tags.
+
+    For a missing opening parenthesis, try the text after the first
+    remaining quote up to H,0,0>;. Without either marker, assume no tags.
+    """
     if "(" in line[index:]:
         attributes = line[index:].split("(", maxsplit=1)[1]
     else:
@@ -234,8 +269,10 @@ def _get_attributes(line: str, index: int) -> tuple[str, int]:
 
 
 def parse_line(line: str, stats: Stats) -> Entry | None:
-    """
-    Parse each line into an entry by splitting.
+    """Skip empty Hindi headwords and ignore the braces before the translation.
+
+    Accept periods as well as commas between tags. Everything after the
+    final >; is the optional gloss, kept verbatim.
     """
     head, line = line.split("]", maxsplit=1)
     head = head.strip("[")
@@ -258,6 +295,12 @@ def parse_line(line: str, stats: Stats) -> Entry | None:
 
 
 def iterate_files() -> list[Entry]:
+    """Read only .txt files, joining wrapped lines without inserting spaces.
+
+    Strip line edges, remove BOMs and zero-width spaces and normalize the
+    closing double quote. H,0,0>; ends a record even if the opening < is
+    missing. An unfinished record at the end of a file is dropped.
+    """
     entries = []
     stats = Stats()
     print("Reading files...")
@@ -289,6 +332,11 @@ def iterate_files() -> list[Entry]:
 
 
 def convert2dict(entries: list[Entry]) -> defaultdict[Entry, list[Entry]]:
+    """Group by Hindi spelling, part of speech and gender.
+
+    Keep all records in input order within a group, including repeated
+    translations that may carry different restrictions.
+    """
     from collections import defaultdict
 
     dictionary: defaultdict[Entry, list[Entry]] = defaultdict(list)

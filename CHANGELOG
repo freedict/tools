@@ -1,5 +1,7 @@
 # 0.8 UNRELEASED
 
+-   hin-eng importer: correct the Hindi-English source and revision history,
+    and report the import date and grouped headword count in the TEI header.
 -   epo-eng importer:
     -   include copyright year, holder and licence link
     -   keep complete Esperanto headwords such as “fino bona, ĉio bona” and
